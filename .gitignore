@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sample PDFs (large binaries, not for git)
+samples/*.pdf
+
+# Research artifacts (extract_compare.py output)
+research/extraction_results/
+
+EXTRACTION_PLAN.md
+GENERIC_EXTRACTION_PLAN.md
