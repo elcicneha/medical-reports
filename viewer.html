@@ -421,6 +421,7 @@
             <th>Value</th>
             <th>Status</th>
             <th>Reference Range</th>
+            <th class="hide-sm">Technology</th>
             <th class="hide-sm">Method</th>
           </tr>
         </thead>
@@ -526,6 +527,7 @@ function renderReport(data) {
       <td class="td-val"><span class="val-num">${esc(r.value)}</span><span class="val-unit">${esc(r.unit||'')}</span></td>
       <td>${badgeHtml(status)}</td>
       <td>${refHtml(r.reference_range, r.value)}</td>
+      <td class="td-meth hide-sm">${esc(r.technology||'—')}</td>
       <td class="td-meth hide-sm">${esc(r.method||'—')}</td>
     </tr>`;
   });

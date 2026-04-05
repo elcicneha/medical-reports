@@ -449,6 +449,8 @@ def _flush(
             current["reference_range"] = ref
     if not current.get("method"):
         current.pop("method", None)
+    if not current.get("technology"):
+        current.pop("technology", None)
     if not current.get("unit"):
         current.pop("unit", None)
     results.append(current)
@@ -523,7 +525,8 @@ def _parse_page(lines: list[str], page=None) -> list[dict]:
                 "test_name": m.group(1).strip(),
                 "value": m.group(3).strip(),
                 "unit": unit,
-                "method": technology,
+                "technology": technology,
+                "method": None,
             }
             ref_parts = [ref] if ref else []
             in_bio_ref = False
