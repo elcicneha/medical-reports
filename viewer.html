@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Report Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #1A1A1A;
+      --ink-muted: #6B7280;
+      --paper:     #F6F1E9;
+      --white:     #FFFFFF;
+      --border:    #E5DDD0;
+      --forest:    #0B4D40;
+      --forest-lt: #E0F0EC;
+
+      --ok-bg:  #D1FAE5; --ok-fg:  #065F46;
+      --hi-bg:  #FEE2E2; --hi-fg:  #991B1B;
+      --lo-bg:  #DBEAFE; --lo-fg:  #1E40AF;
+      --na-bg:  #F3F4F6; --na-fg:  #9CA3AF;
+    }
+
+    body {
+      font-family: 'Outfit', system-ui, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── Import screen ────────────────────────────────────── */
+    #import-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .import-logo {
+      width: 52px; height: 52px;
+      background: var(--forest);
+      border-radius: 14px;
+      display: grid; place-items: center;
+      margin-bottom: 20px;
+    }
+    .import-logo svg { width: 28px; height: 28px; fill: #fff; }
+
+    .import-title {
+      font-family: 'Lora', serif;
+      font-size: 1.75rem;
+      font-weight: 600;
+      font-style: italic;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .import-sub {
+      font-size: .85rem;
+      color: var(--ink-muted);
+      margin-bottom: 32px;
+    }
+
+    .import-box {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.06);
+    }
+
+    #drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      margin-bottom: 16px;
+    }
+    #drop-zone.over { border-color: var(--forest); background: var(--forest-lt); }
+    #drop-zone svg { width: 30px; height: 30px; fill: var(--ink-muted); margin-bottom: 10px; }
+    #drop-zone p { font-size: .85rem; color: var(--ink-muted); line-height: 1.5; }
+    #drop-zone em { color: var(--forest); font-style: normal; font-weight: 600; }
+    #file-input { display: none; }
+
+    .sep { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--ink-muted); font-size: .78rem; }
+    .sep::before, .sep::after { content:''; flex:1; height:1px; background: var(--border); }
+
+    #json-input {
+      width: 100%;
+      height: 110px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: .75rem;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+      background: #FAFAFA;
+      transition: border-color .15s;
+    }
+    #json-input:focus { border-color: var(--forest); }
+    #json-input::placeholder { color: #D1D5DB; }
+
+    #err { display:none; margin-top:10px; font-size:.8rem; color:var(--hi-fg); background:var(--hi-bg); padding:8px 12px; border-radius:6px; }
+
+    .btn-row { display:flex; gap:8px; margin-top:14px; }
+    button { cursor:pointer; border:none; border-radius:8px; padding:9px 18px; font-family:inherit; font-size:.83rem; font-weight:600; transition:opacity .12s; }
+    button:hover { opacity:.85; }
+    .btn-p { background:var(--forest); color:#fff; }
+    .btn-g { background:transparent; color:var(--ink-muted); border:1px solid var(--border); }
+
+    /* Sample picker */
+    .samples-label {
+      font-size: .7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+    }
+    .sample-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+    .sample-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--paper);
+      border: 1px solid var(--border) !important;
+      border-radius: 9px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color .15s, background .15s;
+      text-align: left;
+    }
+    .sample-btn:hover { background: var(--forest-lt); border-color: var(--forest) !important; opacity: 1; }
+    .sample-btn .sb-name { font-size: .85rem; font-weight: 600; color: var(--ink); }
+    .sample-btn .sb-meta { font-size: .74rem; color: var(--ink-muted); margin-top: 1px; }
+    .sample-btn .sb-arrow { color: var(--ink-muted); font-size: .9rem; flex-shrink: 0; }
+
+    /* ── Report ───────────────────────────────────────────── */
+    #report { display:none; }
+
+    /* Banner */
+    #banner {
+      background: var(--forest);
+      color: #fff;
+      padding: 32px 40px 28px;
+    }
+    #banner .top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    #banner .eyebrow {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      opacity: .6;
+      margin-bottom: 6px;
+    }
+    #pt-name {
+      font-family: 'Lora', serif;
+      font-size: 2rem;
+      font-weight: 600;
+      font-style: italic;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+    }
+    .provider-chip {
+      display: inline-block;
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+    .meta-row {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+    .meta-item { display:flex; flex-direction:column; gap:3px; }
+    .meta-item .lbl { font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; opacity:.55; }
+    .meta-item .val { font-size:.88rem; font-weight:500; }
+
+    /* Content */
+    #content { max-width: 1040px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    /* Summary */
+    #summary {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    #summary .ttl { font-size: .83rem; font-weight: 600; color: var(--ink-muted); margin-right: 4px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: .74rem;
+      font-weight: 600;
+    }
+    .chip-ok { background:var(--ok-bg); color:var(--ok-fg); }
+    .chip-hi { background:var(--hi-bg); color:var(--hi-fg); }
+    .chip-lo { background:var(--lo-bg); color:var(--lo-fg); }
+    .chip-na { background:var(--na-bg); color:var(--na-fg); }
+    .back-btn { margin-left:auto; background:transparent; border:1px solid var(--border); color:var(--ink-muted); font-size:.75rem; padding:5px 12px; border-radius:6px; }
+
+    /* Report switcher in banner */
+    #report-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255,255,255,.15);
+      flex-wrap: wrap;
+    }
+    #report-switcher .sw-label {
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      opacity: .55;
+      white-space: nowrap;
+    }
+    .sw-btn {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.2) !important;
+      color: rgba(255,255,255,.8);
+      font-size: .76rem;
+      font-weight: 600;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      white-space: nowrap;
+    }
+    .sw-btn:hover { background: rgba(255,255,255,.22); color: #fff; opacity: 1; }
+    .sw-btn.active { background: #fff; color: var(--forest); opacity: 1; }
+
+    /* Table card */
+    #tcard {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,.05);
+    }
+    table { width:100%; border-collapse:collapse; }
+    thead th {
+      background: #F9F6F0;
+      padding: 10px 18px;
+      text-align: left;
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    @keyframes rowIn {
+      from { opacity:0; transform: translateY(6px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      animation: rowIn .3s ease both;
+      transition: background .12s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #FAF7F1; }
+
+    tbody tr.row-hi { border-left: 3px solid #EF4444; }
+    tbody tr.row-lo { border-left: 3px solid #3B82F6; }
+    tbody tr.row-ok { border-left: 3px solid transparent; }
+    tbody tr.row-na { border-left: 3px solid transparent; }
+
+    td { padding: 12px 18px; font-size: .83rem; vertical-align: top; }
+    .td-name { font-weight: 500; max-width: 260px; line-height: 1.4; }
+    .td-val  { white-space: nowrap; }
+    .val-num { font-weight: 700; font-size: .92rem; }
+    .val-unit { color: var(--ink-muted); font-size: .75rem; margin-left: 3px; }
+    .td-meth { color: var(--ink-muted); font-size: .76rem; max-width: 160px; line-height: 1.4; }
+
+    /* Status badge — no dot prefix */
+    .badge {
+      display: inline-block;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: .69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      white-space: nowrap;
+    }
+    .badge-ok { background:var(--ok-bg); color:var(--ok-fg); }
+    .badge-hi { background:var(--hi-bg); color:var(--hi-fg); }
+    .badge-lo { background:var(--lo-bg); color:var(--lo-fg); }
+    .badge-na { background:var(--na-bg); color:var(--na-fg); }
+
+    /* Reference range — always open */
+    .ref-str { font-size: .8rem; color: var(--ink-muted); }
+
+    .ref-tbl { border-collapse: collapse; margin-top: 2px; }
+    .ref-tbl td {
+      padding: 2px 10px 2px 0;
+      font-size: .73rem;
+      border: none;
+      background: transparent;
+      vertical-align: middle;
+    }
+    .ref-tbl td:first-child { color: var(--ink-muted); white-space: nowrap; }
+    .ref-tbl td:last-child  { color: var(--ink); font-weight: 500; }
+    .ref-match td { font-weight: 700 !important; color: var(--forest) !important; }
+    .ref-match td:first-child::before { content: '▶ '; font-size: .55rem; }
+
+    @media (max-width:640px) {
+      #banner { padding: 24px 20px; }
+      #pt-name { font-size: 1.5rem; }
+      .hide-sm { display:none !important; }
+      td { padding: 10px 12px; }
+      #content { padding: 16px 12px 40px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Import ──────────────────────────────────────────── -->
+<div id="import-screen">
+  <div class="import-logo">
+    <svg viewBox="0 0 24 24"><path d="M9 2a1 1 0 0 0-1 1v1H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm0 2h6v2H9V4zM7 8h10a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2zm0 4h7a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2zm0 4h4a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2z"/></svg>
+  </div>
+  <h1 class="import-title">Lab Report Viewer</h1>
+  <p class="import-sub">Drop a JSON file or paste the extraction output below</p>
+
+  <div class="import-box">
+    <p class="samples-label">Sample reports</p>
+    <div class="sample-list" id="sample-list"></div>
+
+    <div id="drop-zone" tabindex="0" role="button" aria-label="Drop JSON file or click to browse">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      <p>Drop a <em>.json</em> file here, or <em id="browse-lbl" style="cursor:pointer">click to browse</em></p>
+      <input type="file" id="file-input" accept=".json,application/json" />
+    </div>
+
+    <div class="sep">or paste JSON</div>
+
+    <textarea id="json-input" placeholder='{ "metadata": { ... }, "results": [ ... ] }'></textarea>
+    <div id="err"></div>
+
+    <div class="btn-row">
+      <button class="btn-p" onclick="loadFromTextarea()">View Report</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Report ──────────────────────────────────────────── -->
+<div id="report">
+  <div id="banner">
+    <div class="top-row">
+      <div>
+        <div class="eyebrow">Lab Report</div>
+        <div id="pt-name"></div>
+      </div>
+      <span class="provider-chip" id="pt-provider"></span>
+    </div>
+    <div class="meta-row">
+      <div class="meta-item"><span class="lbl">Age</span><span class="val" id="pt-age"></span></div>
+      <div class="meta-item"><span class="lbl">Sex</span><span class="val" id="pt-sex"></span></div>
+      <div class="meta-item"><span class="lbl">Sample collected</span><span class="val" id="pt-date"></span></div>
+    </div>
+    <div id="report-switcher">
+      <span class="sw-label">Reports</span>
+      <div id="sw-btns"></div>
+    </div>
+  </div>
+
+  <div id="content">
+    <div id="summary">
+      <span class="ttl" id="ttl-count"></span>
+      <span class="chip chip-ok" id="chip-ok" style="display:none"></span>
+      <span class="chip chip-hi" id="chip-hi" style="display:none"></span>
+      <span class="chip chip-lo" id="chip-lo" style="display:none"></span>
+      <span class="chip chip-na" id="chip-na" style="display:none"></span>
+      <button class="back-btn btn-g" onclick="reset()">← Load another</button>
+    </div>
+
+    <div id="tcard">
+      <table>
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th>Value</th>
+            <th>Status</th>
+            <th>Reference Range</th>
+            <th class="hide-sm">Method</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Status parsing ──────────────────────────────────────────────────────────
+function parseStatus(val, ref) {
+  if (!ref || typeof ref !== 'string') return null;
+  const v = parseFloat(val);
+  if (isNaN(v)) return null;
+
+  const r = ref.trim()
+    .replace(/\u2013|\u2014/g, '-')
+    .replace(/\u2265|≥/g, '>=')
+    .replace(/\u2264|≤/g, '<=');
+
+  if (/^>\/=\s*([\d.]+)/.test(r)) {
+    const m = r.match(/[\d.]+/); return m && v >= parseFloat(m[0]) ? 'ok' : 'hi';
+  }
+  let m;
+  if ((m = r.match(/^>=\s*([\d.]+)/))) return v >= parseFloat(m[1]) ? 'ok' : 'lo';
+  if ((m = r.match(/^>\s*([\d.]+)/)))  return v >  parseFloat(m[1]) ? 'ok' : 'lo';
+  if ((m = r.match(/^<=\s*([\d.]+)/))) return v <= parseFloat(m[1]) ? 'ok' : 'hi';
+  if ((m = r.match(/^<\s*([\d.]+)/)))  return v <  parseFloat(m[1]) ? 'ok' : 'hi';
+  if ((m = r.match(/^([\d.]+)\s*[-–]\s*([\d.]+)/))) {
+    const [lo, hi] = [parseFloat(m[1]), parseFloat(m[2])];
+    if (v < lo) return 'lo';
+    if (v > hi) return 'hi';
+    return 'ok';
+  }
+  return null;
+}
+
+function matchCat(val, obj) {
+  for (const [lbl, range] of Object.entries(obj)) {
+    if (range && parseStatus(val, range) === 'ok') return lbl;
+  }
+  return null;
+}
+
+// ── Render helpers ──────────────────────────────────────────────────────────
+const esc = s => String(s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function refHtml(ref, val) {
+  if (!ref) return '<span style="color:#9CA3AF;font-size:.75rem">—</span>';
+
+  if (typeof ref === 'string') return `<span class="ref-str">${esc(ref)}</span>`;
+
+  // Categorized — always open table
+  const matchedLbl = matchCat(val, ref);
+  let rows = '';
+  for (const [lbl, range] of Object.entries(ref)) {
+    const isMatch = lbl === matchedLbl;
+    rows += `<tr class="${isMatch ? 'ref-match' : ''}">
+      <td>${esc(lbl || 'Normal')}</td>
+      <td>${esc(range)}</td>
+    </tr>`;
+  }
+  return `<table class="ref-tbl"><tbody>${rows}</tbody></table>`;
+}
+
+function badgeHtml(status) {
+  const cfg = {
+    ok: ['badge-ok', 'Normal'],
+    hi: ['badge-hi', 'High'],
+    lo: ['badge-lo', 'Low'],
+  };
+  if (!status) return `<span class="badge badge-na">—</span>`;
+  const [cls, lbl] = cfg[status];
+  return `<span class="badge ${cls}">${lbl}</span>`;
+}
+
+// ── Render report ───────────────────────────────────────────────────────────
+function renderReport(data) {
+  const m = data.metadata || {};
+  document.getElementById('pt-name').textContent    = m.patient_name || 'Unknown Patient';
+  document.getElementById('pt-provider').textContent = m.provider || '';
+  document.getElementById('pt-age').textContent      = m.age != null ? `${m.age} yrs` : '—';
+  document.getElementById('pt-sex').textContent      = m.sex || '—';
+  document.getElementById('pt-date').textContent     = m.sample_collected || '—';
+
+  const counts = { ok:0, hi:0, lo:0, na:0 };
+  let html = '';
+
+  data.results.forEach((r, i) => {
+    let status = parseStatus(r.value, r.reference_range);
+    if (!status && r.reference_range && typeof r.reference_range === 'object') {
+      status = matchCat(r.value, r.reference_range) ? 'ok' : null;
+    }
+    counts[status || 'na']++;
+
+    const rowCls = status ? `row-${status}` : 'row-na';
+    const delay = Math.min(i * 18, 500);
+
+    html += `<tr class="${rowCls}" style="animation-delay:${delay}ms">
+      <td class="td-name">${esc(r.test_name)}</td>
+      <td class="td-val"><span class="val-num">${esc(r.value)}</span><span class="val-unit">${esc(r.unit||'')}</span></td>
+      <td>${badgeHtml(status)}</td>
+      <td>${refHtml(r.reference_range, r.value)}</td>
+      <td class="td-meth hide-sm">${esc(r.method||'—')}</td>
+    </tr>`;
+  });
+
+  document.getElementById('tbody').innerHTML = html;
+  document.getElementById('ttl-count').textContent = `${data.results.length} tests`;
+
+  const chips = [
+    ['chip-ok', counts.ok, 'Normal'],
+    ['chip-hi', counts.hi, 'High'],
+    ['chip-lo', counts.lo, 'Low'],
+    ['chip-na', counts.na, 'N/A'],
+  ];
+  chips.forEach(([id, n, lbl]) => {
+    const el = document.getElementById(id);
+    if (n > 0) { el.textContent = `${n} ${lbl}`; el.style.display = ''; }
+    else el.style.display = 'none';
+  });
+
+  document.getElementById('import-screen').style.display = 'none';
+  document.getElementById('report').style.display = 'block';
+}
+
+// ── Input handling ──────────────────────────────────────────────────────────
+function showErr(msg) {
+  const el = document.getElementById('err');
+  el.textContent = msg; el.style.display = 'block';
+}
+function clearErr() { document.getElementById('err').style.display = 'none'; }
+
+function parseAndRender(txt) {
+  clearErr();
+  let data;
+  try { data = JSON.parse(txt.trim()); } catch(e) { showErr('Invalid JSON — ' + e.message); return; }
+  if (!Array.isArray(data.results)) { showErr('Missing "results" array.'); return; }
+  if (!data.metadata) data.metadata = {};
+  renderReport(data);
+}
+
+function loadFromTextarea() { parseAndRender(document.getElementById('json-input').value); }
+
+function reset() {
+  document.getElementById('report').style.display = 'none';
+  document.getElementById('import-screen').style.display = 'flex';
+  document.getElementById('json-input').value = '';
+  clearErr();
+}
+
+// File handling
+const dz = document.getElementById('drop-zone');
+const fi = document.getElementById('file-input');
+document.getElementById('browse-lbl').onclick = e => { e.stopPropagation(); fi.click(); };
+dz.onclick = () => fi.click();
+dz.onkeydown = e => (e.key==='Enter'||e.key===' ') && fi.click();
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
+dz.ondragleave = () => dz.classList.remove('over');
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); readFile(e.dataTransfer.files[0]); };
+fi.onchange = () => fi.files[0] && readFile(fi.files[0]);
+
+function readFile(f) {
+  const r = new FileReader();
+  r.onload = e => parseAndRender(e.target.result);
+  r.readAsText(f);
+}
+
+// ── Sample data ─────────────────────────────────────────────────────────────
+const SAMPLES = [
+  {
+    label: "Tata1mg — Apr 2025",
+    meta:  "31 tests · Hormones, Lipids, Thyroid, Glucose",
+    data:  {"metadata":{"provider":"Tata1mg","patient_name":"Ms. Neha Gupta","age":24,"sex":"Female","sample_collected":"15/Apr/2025 07:30AM"},"results":[{"test_name":"Glycosylated Hemoglobin (HbA1c)","value":"4.5","unit":"%","method":"HPLC (NGSP certified)","reference_range":"4 - 5.6"},{"test_name":"Estimated average glucose (eAG)","value":"82.45","unit":"mg/dL","method":"Calculated"},{"test_name":"Glucose Postprandial","value":"80","unit":"mg/dL","method":"Hexokinase/G-6-PDH","reference_range":"70 - 140"},{"test_name":"Cholesterol - Total","value":"167","unit":"mg/dL","method":"Enzymatic","reference_range":{"Low (desirable)":"< 200","Moderate (borderline)":"200\u2013239","High":">/= 240"}},{"test_name":"Triglycerides","value":"74","unit":"mg/dL","method":"GPO","reference_range":{"Normal":"<150","Borderline":"150 - 199","High":"200-499","Very High":">=500"}},{"test_name":"Cholesterol - HDL","value":"59","unit":"mg/dL","method":"Cholesterol Esterase","reference_range":{"Undesirable/high risk":"<40","Desirable/low risk":">=60"}},{"test_name":"Cholesterol - LDL","value":"93","unit":"mg/dL","method":"Calculated","reference_range":{"Desirable":"<100","Above desirable":"100 - 129","Borderline high":"130 - 159","High":"160 - 189","Very high":">=190"}},{"test_name":"Cholesterol- VLDL","value":"15","unit":"mg/dl","method":"Calculated","reference_range":"<30"},{"test_name":"Cholesterol : HDL Cholesterol","value":"2.8","unit":"Ratio","method":"Calculated","reference_range":{"Desirable":"3.0-4.0","High risk":">4"}},{"test_name":"LDL : HDL Cholesterol","value":"1.58","unit":"Ratio","method":"Calculated","reference_range":{"Desirable":"2.0-2.5","High risk":">3.0"}},{"test_name":"Non HDL Cholesterol","value":"108","unit":"mg/dl","method":"Calculated","reference_range":{"Desirable":"< 130","Above Desirable":"130 - 159","Borderline High":"160 - 189","High":"190 - 219","Very High":">= 220"}},{"test_name":"High sensitivity CRP","value":"1.93","unit":"mg/L","method":"Latex enhanced immunoturbidimetric","reference_range":{"Low Risk":"< 1 mg/L","Average Risk":"> 1 mg/L and < 3 mg/L","High Risk":"> 3 mg/L"}},{"test_name":"Glucose - Fasting","value":"79","unit":"mg/dL","method":"Hexokinase/G-6-PDH","reference_range":"70-99"},{"test_name":"Free T3","value":"3.20","unit":"pg/ml","method":"CLIA","reference_range":"2.3-4.2"},{"test_name":"Free T4","value":"1.31","unit":"ng/dL","method":"CLIA","reference_range":"0.89-1.76"},{"test_name":"Thyroid Stimulating Hormone - Ultra Sensitive","value":"3.586","unit":"uIU/ml","method":"CLIA","reference_range":"0.55-4.78"},{"test_name":"Homocysteine","value":"12.80","unit":"umol/L","method":"CLIA","reference_range":"3.7-13.9"},{"test_name":"Follicle Stimulating Hormone (FSH)","value":"9.0","unit":"mIU/mL","method":"CLIA","reference_range":{"Follicular phase":"2.5 - 10.2","Ovulatory phase":"3.4 - 33.4","Luteal phase":"1.5 - 9.1","Postmenopause":"23.0 - 116.3","Pregnancy":"< 0.3"}},{"test_name":"Luteinizing Hormone (LH)","value":"6.22","unit":"mIU/mL","method":"CLIA","reference_range":{"Children":"<0.1 - 6.0","Adult Females Follicular":"1.9-12.5","Mid Cycle Peak":"8.7- 76.3","Luteal Phase":"0.50-16.9","Post Menopausal":"15.90- 54.0","Pregnant":"0.10-1.50","Oral Contraceptives":"0.70- 5.60"}},{"test_name":"Prolactin","value":"15.79","unit":"ng/ml","method":"CLIA","reference_range":{"":"2.8 - 29.2","Pregnancy":"9.7 - 208.5","Postmenopausal":"1.8 - 20.3"}},{"test_name":"Testosterone, total","value":"30.65","unit":"ng/dL","method":"CMIA","reference_range":"13.84-53.35"},{"test_name":"Anti Mullerian Hormone ( AMH)","value":"5.17","unit":"ng/mL","method":"CLIA","reference_range":"0.96-13.34"},{"test_name":"Insulin (fasting)","value":"3.72","unit":"mU/mL","method":"CLIA","reference_range":"3.0-25.0"},{"test_name":"Beta Cell Function (%B)","value":"76.20","unit":"%","method":""},{"test_name":"Insulin Sensitivity (%S)","value":"212.80","unit":"%","method":""},{"test_name":"HOMA IR","value":"0.47","unit":"","method":"Calculated","reference_range":"<2.5"},{"test_name":"Insulin- Postprandial","value":"39.47","unit":"uU/mL","method":"CLIA"},{"test_name":"Dehydroepiandrostenedione sulphate (DHEA-S)","value":"197.78","unit":"\u00b5g/dL","method":"CLIA","reference_range":"25.9-460.2"},{"test_name":"SHBG","value":"77.80","unit":"nmol/L","method":"CMIA","reference_range":{"Pre-menopausal women":"34.3-147.7","Post-menopausal women":"26.4-118.0"}},{"test_name":"Testosterone free","value":"1.68","unit":"pg/mL","method":"EIA","reference_range":"See Index"},{"test_name":"17-Alpha Hydroxy Progesterone","value":"0.71","unit":"ng/mL","method":"Elisa","reference_range":{"Follicular Phase":"0.3-1.0","Luteal Phase":"0.2-2.9","After ACTH Stimulation":"<3","Pregnancy (3rd Trimester)":"1.8-20"}}]}
+  },
+  {
+    label: "Tata1mg — Mar 2025",
+    meta:  "2 tests · Vitamins",
+    data:  {"metadata":{"provider":"Tata1mg","patient_name":"Ms. Neha Gupta","age":24,"sex":"Female","sample_collected":"21/Mar/2025 12:21PM"},"results":[{"test_name":"Vitamin D (25-OH)","value":"6.8","unit":"ng/ml","method":"CLIA","reference_range":{"Deficiency":"< 20","Insufficiency":"20-29","Sufficiency":"30 - 100","Toxicity possible":"> 100"}},{"test_name":"Vitamin B12","value":"249.0","unit":"pg/ml","method":"CLIA","reference_range":"211-911"}]}
+  }
+];
+
+// Build sample picker buttons (import screen)
+document.getElementById('sample-list').innerHTML = SAMPLES.map((s, i) =>
+  `<button class="sample-btn" onclick="loadSample(${i})">
+    <div>
+      <div class="sb-name">${esc(s.label)}</div>
+      <div class="sb-meta">${esc(s.meta)}</div>
+    </div>
+    <span class="sb-arrow">→</span>
+  </button>`
+).join('');
+
+// Build report-page switcher buttons
+function buildSwitcher(activeIdx) {
+  document.getElementById('sw-btns').innerHTML = SAMPLES.map((s, i) =>
+    `<button class="sw-btn ${i === activeIdx ? 'active' : ''}" onclick="loadSample(${i})">${esc(s.label)}</button>`
+  ).join('');
+}
+
+function loadSample(i) { buildSwitcher(i); renderReport(SAMPLES[i].data); }
+
+// Auto-load first sample
+loadSample(0);
+</script>
+</body>
+</html>
