@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="results/reports.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -590,42 +591,33 @@ function readFile(f) {
   r.readAsText(f);
 }
 
-// ── Sample data ─────────────────────────────────────────────────────────────
-const SAMPLES = [
-  {
-    label: "Tata1mg — Apr 2025",
-    meta:  "31 tests · Hormones, Lipids, Thyroid, Glucose",
-    data:  {"metadata":{"provider":"Tata1mg","patient_name":"Ms. Neha Gupta","age":24,"sex":"Female","sample_collected":"15/Apr/2025 07:30AM"},"results":[{"test_name":"Glycosylated Hemoglobin (HbA1c)","value":"4.5","unit":"%","method":"HPLC (NGSP certified)","reference_range":"4 - 5.6"},{"test_name":"Estimated average glucose (eAG)","value":"82.45","unit":"mg/dL","method":"Calculated"},{"test_name":"Glucose Postprandial","value":"80","unit":"mg/dL","method":"Hexokinase/G-6-PDH","reference_range":"70 - 140"},{"test_name":"Cholesterol - Total","value":"167","unit":"mg/dL","method":"Enzymatic","reference_range":{"Low (desirable)":"< 200","Moderate (borderline)":"200\u2013239","High":">/= 240"}},{"test_name":"Triglycerides","value":"74","unit":"mg/dL","method":"GPO","reference_range":{"Normal":"<150","Borderline":"150 - 199","High":"200-499","Very High":">=500"}},{"test_name":"Cholesterol - HDL","value":"59","unit":"mg/dL","method":"Cholesterol Esterase","reference_range":{"Undesirable/high risk":"<40","Desirable/low risk":">=60"}},{"test_name":"Cholesterol - LDL","value":"93","unit":"mg/dL","method":"Calculated","reference_range":{"Desirable":"<100","Above desirable":"100 - 129","Borderline high":"130 - 159","High":"160 - 189","Very high":">=190"}},{"test_name":"Cholesterol- VLDL","value":"15","unit":"mg/dl","method":"Calculated","reference_range":"<30"},{"test_name":"Cholesterol : HDL Cholesterol","value":"2.8","unit":"Ratio","method":"Calculated","reference_range":{"Desirable":"3.0-4.0","High risk":">4"}},{"test_name":"LDL : HDL Cholesterol","value":"1.58","unit":"Ratio","method":"Calculated","reference_range":{"Desirable":"2.0-2.5","High risk":">3.0"}},{"test_name":"Non HDL Cholesterol","value":"108","unit":"mg/dl","method":"Calculated","reference_range":{"Desirable":"< 130","Above Desirable":"130 - 159","Borderline High":"160 - 189","High":"190 - 219","Very High":">= 220"}},{"test_name":"High sensitivity CRP","value":"1.93","unit":"mg/L","method":"Latex enhanced immunoturbidimetric","reference_range":{"Low Risk":"< 1 mg/L","Average Risk":"> 1 mg/L and < 3 mg/L","High Risk":"> 3 mg/L"}},{"test_name":"Glucose - Fasting","value":"79","unit":"mg/dL","method":"Hexokinase/G-6-PDH","reference_range":"70-99"},{"test_name":"Free T3","value":"3.20","unit":"pg/ml","method":"CLIA","reference_range":"2.3-4.2"},{"test_name":"Free T4","value":"1.31","unit":"ng/dL","method":"CLIA","reference_range":"0.89-1.76"},{"test_name":"Thyroid Stimulating Hormone - Ultra Sensitive","value":"3.586","unit":"uIU/ml","method":"CLIA","reference_range":"0.55-4.78"},{"test_name":"Homocysteine","value":"12.80","unit":"umol/L","method":"CLIA","reference_range":"3.7-13.9"},{"test_name":"Follicle Stimulating Hormone (FSH)","value":"9.0","unit":"mIU/mL","method":"CLIA","reference_range":{"Follicular phase":"2.5 - 10.2","Ovulatory phase":"3.4 - 33.4","Luteal phase":"1.5 - 9.1","Postmenopause":"23.0 - 116.3","Pregnancy":"< 0.3"}},{"test_name":"Luteinizing Hormone (LH)","value":"6.22","unit":"mIU/mL","method":"CLIA","reference_range":{"Children":"<0.1 - 6.0","Adult Females Follicular":"1.9-12.5","Mid Cycle Peak":"8.7- 76.3","Luteal Phase":"0.50-16.9","Post Menopausal":"15.90- 54.0","Pregnant":"0.10-1.50","Oral Contraceptives":"0.70- 5.60"}},{"test_name":"Prolactin","value":"15.79","unit":"ng/ml","method":"CLIA","reference_range":{"":"2.8 - 29.2","Pregnancy":"9.7 - 208.5","Postmenopausal":"1.8 - 20.3"}},{"test_name":"Testosterone, total","value":"30.65","unit":"ng/dL","method":"CMIA","reference_range":"13.84-53.35"},{"test_name":"Anti Mullerian Hormone ( AMH)","value":"5.17","unit":"ng/mL","method":"CLIA","reference_range":"0.96-13.34"},{"test_name":"Insulin (fasting)","value":"3.72","unit":"mU/mL","method":"CLIA","reference_range":"3.0-25.0"},{"test_name":"Beta Cell Function (%B)","value":"76.20","unit":"%","method":""},{"test_name":"Insulin Sensitivity (%S)","value":"212.80","unit":"%","method":""},{"test_name":"HOMA IR","value":"0.47","unit":"","method":"Calculated","reference_range":"<2.5"},{"test_name":"Insulin- Postprandial","value":"39.47","unit":"uU/mL","method":"CLIA"},{"test_name":"Dehydroepiandrostenedione sulphate (DHEA-S)","value":"197.78","unit":"\u00b5g/dL","method":"CLIA","reference_range":"25.9-460.2"},{"test_name":"SHBG","value":"77.80","unit":"nmol/L","method":"CMIA","reference_range":{"Pre-menopausal women":"34.3-147.7","Post-menopausal women":"26.4-118.0"}},{"test_name":"Testosterone free","value":"1.68","unit":"pg/mL","method":"EIA","reference_range":"See Index"},{"test_name":"17-Alpha Hydroxy Progesterone","value":"0.71","unit":"ng/mL","method":"Elisa","reference_range":{"Follicular Phase":"0.3-1.0","Luteal Phase":"0.2-2.9","After ACTH Stimulation":"<3","Pregnancy (3rd Trimester)":"1.8-20"}}]}
-  },
-  {
-    label: "Tata1mg — Mar 2025",
-    meta:  "2 tests · Vitamins",
-    data:  {"metadata":{"provider":"Tata1mg","patient_name":"Ms. Neha Gupta","age":24,"sex":"Female","sample_collected":"21/Mar/2025 12:21PM"},"results":[{"test_name":"Vitamin D (25-OH)","value":"6.8","unit":"ng/ml","method":"CLIA","reference_range":{"Deficiency":"< 20","Insufficiency":"20-29","Sufficiency":"30 - 100","Toxicity possible":"> 100"}},{"test_name":"Vitamin B12","value":"249.0","unit":"pg/ml","method":"CLIA","reference_range":"211-911"}]}
-  }
-];
+// ── Report loading from results/reports.js ──────────────────────────────────
+const REPORTS = window.REPORTS || [];
 
-// Build sample picker buttons (import screen)
-document.getElementById('sample-list').innerHTML = SAMPLES.map((s, i) =>
-  `<button class="sample-btn" onclick="loadSample(${i})">
-    <div>
-      <div class="sb-name">${esc(s.label)}</div>
-      <div class="sb-meta">${esc(s.meta)}</div>
-    </div>
-    <span class="sb-arrow">→</span>
-  </button>`
-).join('');
+document.getElementById('sample-list').innerHTML = REPORTS.length
+  ? REPORTS.map((s, i) =>
+      `<button class="sample-btn" onclick="loadSample(${i})">
+        <div>
+          <div class="sb-name">${esc(s.label)}</div>
+          <div class="sb-meta">${esc(s.meta)}</div>
+        </div>
+        <span class="sb-arrow">→</span>
+      </button>`
+    ).join('')
+  : `<p style="font-size:.8rem;color:var(--ink-muted)">No reports yet.<br>Run <code style="background:#F3F4F6;padding:1px 5px;border-radius:4px">extract.py &lt;file.pdf&gt; -o results/</code> to generate.</p>`;
 
-// Build report-page switcher buttons
 function buildSwitcher(activeIdx) {
-  document.getElementById('sw-btns').innerHTML = SAMPLES.map((s, i) =>
+  document.getElementById('sw-btns').innerHTML = REPORTS.map((s, i) =>
     `<button class="sw-btn ${i === activeIdx ? 'active' : ''}" onclick="loadSample(${i})">${esc(s.label)}</button>`
   ).join('');
 }
 
-function loadSample(i) { buildSwitcher(i); renderReport(SAMPLES[i].data); }
+function loadSample(i) {
+  buildSwitcher(i);
+  renderReport(REPORTS[i].data);
+}
 
-// Auto-load first sample
-loadSample(0);
+if (REPORTS.length > 0) loadSample(0);
 </script>
 </body>
 </html>
