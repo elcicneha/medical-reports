@@ -19,7 +19,7 @@ Medical report PDF extraction pipeline. Parses lab report PDFs from 4 providers 
 .venv/bin/python extract.py samples/*.pdf -o results/
 
 # Start the local server (serves viewer + accepts PDF uploads at POST /extract)
-.venv/bin/python server.py          # → http://localhost:8765
+.venv/bin/python server.py          # → http://localhost:8000
 .venv/bin/python server.py --port 9000
 
 # Open the viewer without the server (JSON drag-drop / paste only)
@@ -42,7 +42,7 @@ No test framework, linter, or CI/CD is configured yet.
 - OrangeHealth → pymupdf/fitz block positions (planned)
 
 **Viewer** (`viewer.html`) + **Server** (`server.py`):
-- Primary flow: `server.py` serves `viewer.html` at `http://localhost:8765`; browser uploads PDF via `POST /extract`; server saves it to `uploads/`, runs `extract.py -o results/`, returns JSON; viewer renders it
+- Primary flow: `server.py` serves `viewer.html` at `http://localhost:8000`; browser uploads PDF via `POST /extract`; server saves it to `uploads/`, runs `extract.py -o results/`, returns JSON; viewer renders it
 - Offline flow: open `viewer.html` directly as a `file://` URL; PDF upload shows a "server not running" message with CLI instructions; JSON drag-drop / paste still works
 - `results/reports.js` (a `<script>` tag defining `window.REPORTS`) is updated on every successful extraction; viewer shows "Past uploads" list from it — hidden when empty
 - `server.py` uses Python's stdlib `http.server` only (no Flask); CORS headers are set so both `file://` and `http://` origins work

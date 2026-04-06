@@ -4,7 +4,7 @@
 Serves viewer.html and accepts PDF uploads for extraction.
 
 Usage:
-    python server.py            # starts on http://localhost:8765
+    python server.py            # starts on http://localhost:8000
     python server.py --port 9000
 """
 
@@ -142,7 +142,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser(description="Local server for Lab Report Viewer")
-    ap.add_argument("--port", type=int, default=8765, help="Port to listen on (default 8765)")
+    ap.add_argument("--port", type=int, default=8000, help="Port to listen on (default 8000)")
     args = ap.parse_args()
 
     print(f"\n  Lab Report Viewer — local server")

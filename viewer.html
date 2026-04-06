@@ -598,7 +598,7 @@ function loadFromTextarea() { parseAndRender(document.getElementById('json-input
 
 // ── PDF upload via server ───────────────────────────────────────────────────
 const SERVER = (location.protocol === 'http:' || location.protocol === 'https:')
-  ? location.origin : 'http://localhost:8765';
+  ? location.origin : 'http://localhost:8000';
 
 function setPdfStatus(type, html) {
   const el = document.getElementById('pdf-status');
@@ -635,7 +635,7 @@ async function handleFile(f) {
       dz.classList.remove('uploading');
       setPdfStatus('no-server',
         'Server not running \u2014 start it first: <code>python server.py</code> ' +
-        'then open <code>http://localhost:8765</code><br>' +
+        'then open <code>http://localhost:8000</code><br>' +
         'Or extract manually: <code>python extract.py report.pdf -o results/</code> then paste the JSON below.');
     }
   } else {
