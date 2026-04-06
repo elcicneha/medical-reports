@@ -119,6 +119,24 @@
     .btn-p { background:var(--forest); color:#fff; }
     .btn-g { background:transparent; color:var(--ink-muted); border:1px solid var(--border); }
 
+    /* Supported labs row */
+    #labs-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .lab-chip { padding: 4px 11px; border-radius: 20px; font-size: .72rem; font-weight: 600; border: 1px solid var(--border); }
+    .lab-chip.ready { background: var(--forest-lt); border-color: #A7D7CC; color: var(--forest); }
+    .lab-chip.soon  { background: #F3F4F6; color: var(--ink-muted); }
+
+    /* PDF upload status */
+    #pdf-status { display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: .8rem; line-height: 1.5; }
+    #pdf-status.loading   { background: var(--forest-lt); color: var(--forest); }
+    #pdf-status.s-error   { background: var(--hi-bg);     color: var(--hi-fg); }
+    #pdf-status.no-server { background: #FFFBEB;          color: #92400E; }
+    #pdf-status code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 4px; font-family: 'SF Mono','Fira Code',monospace; font-size: .74rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 5px; }
+
+    /* Drop zone disabled state during upload */
+    #drop-zone.uploading { opacity: .5; pointer-events: none; }
+
     /* Sample picker */
     .samples-label {
       font-size: .7rem;
@@ -359,19 +377,28 @@
     <svg viewBox="0 0 24 24"><path d="M9 2a1 1 0 0 0-1 1v1H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3V3a1 1 0 0 0-1-1H9zm0 2h6v2H9V4zM7 8h10a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2zm0 4h7a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2zm0 4h4a1 1 0 1 1 0 2H7a1 1 0 1 1 0-2z"/></svg>
   </div>
   <h1 class="import-title">Lab Report Viewer</h1>
-  <p class="import-sub">Drop a JSON file or paste the extraction output below</p>
+  <p class="import-sub">Upload your PDF — results appear instantly</p>
 
   <div class="import-box">
-    <p class="samples-label">Sample reports</p>
-    <div class="sample-list" id="sample-list"></div>
-
-    <div id="drop-zone" tabindex="0" role="button" aria-label="Drop JSON file or click to browse">
-      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
-      <p>Drop a <em>.json</em> file here, or <em id="browse-lbl" style="cursor:pointer">click to browse</em></p>
-      <input type="file" id="file-input" accept=".json,application/json" />
+    <p class="samples-label">Supported labs</p>
+    <div id="labs-row">
+      <span class="lab-chip ready">Tata 1mg</span>
+      <span class="lab-chip ready">Thyrocare</span>
+      <span class="lab-chip soon">Orange Health (soon)</span>
+      <span class="lab-chip soon">Redcliffe (soon)</span>
     </div>
 
-    <div class="sep">or paste JSON</div>
+    <div id="pdf-status"></div>
+
+    <div id="drop-zone" tabindex="0" role="button" aria-label="Drop PDF or click to browse">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM6 20V4h5v7h7v9H6z"/></svg>
+      <p>Drop your <em>.pdf</em> here, or <em id="browse-lbl" style="cursor:pointer">click to browse</em></p>
+      <input type="file" id="file-input" accept=".pdf,application/pdf" />
+    </div>
+
+    <div id="past-uploads"></div>
+
+    <div class="sep">or paste extracted JSON</div>
 
     <textarea id="json-input" placeholder='{ "metadata": { ... }, "results": [ ... ] }'></textarea>
     <div id="err"></div>
@@ -569,10 +596,62 @@ function parseAndRender(txt) {
 
 function loadFromTextarea() { parseAndRender(document.getElementById('json-input').value); }
 
+// ── PDF upload via server ───────────────────────────────────────────────────
+const SERVER = (location.protocol === 'http:' || location.protocol === 'https:')
+  ? location.origin : 'http://localhost:8765';
+
+function setPdfStatus(type, html) {
+  const el = document.getElementById('pdf-status');
+  el.className = type; el.innerHTML = html; el.style.display = 'block';
+}
+function hidePdfStatus() { document.getElementById('pdf-status').style.display = 'none'; }
+
+async function handleFile(f) {
+  if (!f) return;
+  if (f.name.endsWith('.pdf') || f.type === 'application/pdf') {
+    dz.classList.add('uploading');
+    setPdfStatus('loading', '<span class="spinner"></span> Extracting report\u2026');
+    try {
+      const res = await fetch(`${SERVER}/extract`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/pdf', 'X-Filename': f.name },
+        body: f,
+      });
+      const data = await res.json();
+      dz.classList.remove('uploading');
+      if (!res.ok) {
+        if (data.error === 'unsupported_lab') {
+          setPdfStatus('s-error',
+            'Lab not recognised. Supported now: <strong>Tata 1mg</strong>, <strong>Thyrocare</strong>. ' +
+            'Coming soon: Orange Health, Redcliffe.');
+        } else {
+          setPdfStatus('s-error', `Extraction failed: <code>${esc(data.message || 'unknown error')}</code>`);
+        }
+        return;
+      }
+      hidePdfStatus();
+      renderReport(data);
+    } catch (_) {
+      dz.classList.remove('uploading');
+      setPdfStatus('no-server',
+        'Server not running \u2014 start it first: <code>python server.py</code> ' +
+        'then open <code>http://localhost:8765</code><br>' +
+        'Or extract manually: <code>python extract.py report.pdf -o results/</code> then paste the JSON below.');
+    }
+  } else {
+    // Treat as JSON (drag-drop fallback)
+    const r = new FileReader();
+    r.onload = e => parseAndRender(e.target.result);
+    r.readAsText(f);
+  }
+}
+
 function reset() {
   document.getElementById('report').style.display = 'none';
   document.getElementById('import-screen').style.display = 'flex';
   document.getElementById('json-input').value = '';
+  hidePdfStatus();
+  dz.classList.remove('uploading');
   clearErr();
 }
 
@@ -580,24 +659,21 @@ function reset() {
 const dz = document.getElementById('drop-zone');
 const fi = document.getElementById('file-input');
 document.getElementById('browse-lbl').onclick = e => { e.stopPropagation(); fi.click(); };
-dz.onclick = () => fi.click();
+dz.onclick = () => { if (!dz.classList.contains('uploading')) fi.click(); };
 dz.onkeydown = e => (e.key==='Enter'||e.key===' ') && fi.click();
 dz.ondragover = e => { e.preventDefault(); dz.classList.add('over'); };
 dz.ondragleave = () => dz.classList.remove('over');
-dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); readFile(e.dataTransfer.files[0]); };
-fi.onchange = () => fi.files[0] && readFile(fi.files[0]);
+dz.ondrop = e => { e.preventDefault(); dz.classList.remove('over'); handleFile(e.dataTransfer.files[0]); };
+fi.onchange = () => { if (fi.files[0]) { handleFile(fi.files[0]); fi.value = ''; } };
 
-function readFile(f) {
-  const r = new FileReader();
-  r.onload = e => parseAndRender(e.target.result);
-  r.readAsText(f);
-}
-
-// ── Report loading from results/reports.js ──────────────────────────────────
+// ── Past uploads from results/reports.js ────────────────────────────────────
 const REPORTS = window.REPORTS || [];
 
-document.getElementById('sample-list').innerHTML = REPORTS.length
-  ? REPORTS.map((s, i) =>
+if (REPORTS.length > 0) {
+  document.getElementById('past-uploads').innerHTML =
+    `<p class="samples-label" style="margin-top:20px;margin-bottom:10px">Past uploads</p>` +
+    `<div class="sample-list">` +
+    REPORTS.map((s, i) =>
       `<button class="sample-btn" onclick="loadSample(${i})">
         <div>
           <div class="sb-name">${esc(s.label)}</div>
@@ -605,8 +681,8 @@ document.getElementById('sample-list').innerHTML = REPORTS.length
         </div>
         <span class="sb-arrow">→</span>
       </button>`
-    ).join('')
-  : `<p style="font-size:.8rem;color:var(--ink-muted)">No reports yet.<br>Run <code style="background:#F3F4F6;padding:1px 5px;border-radius:4px">extract.py &lt;file.pdf&gt; -o results/</code> to generate.</p>`;
+    ).join('') + `</div>`;
+}
 
 function buildSwitcher(activeIdx) {
   document.getElementById('sw-btns').innerHTML = REPORTS.map((s, i) =>
