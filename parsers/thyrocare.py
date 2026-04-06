@@ -463,19 +463,21 @@ def _flush(
 def _parse_metadata(lines: list[str]) -> dict:
     """Extract patient info from page header lines.
 
-    Format: 'Patient Name : NEHA GUPTA(25Y/F)  Sample Collected on (SCT): 16 Dec 2025 07:53'
+    Two known formats:
+    - Old: 'Patient Name : NEHA GUPTA(25Y/F)  Sample Collected on (SCT): 16 Dec 2025 07:53'
+    - New: 'NAME : RISHIKESH RANJAN (28Y/M)' with 'Sample Collected on (SCT) :03 Jun 2025 15:50' in footer
     """
     meta: dict = {"provider": "thyrocare"}
     for line in lines:
-        if "Patient Name :" in line and "patient_name" not in meta:
-            m = re.search(r"Patient Name\s*:\s*(.+?)\((\d+)Y/([MF])\)", line)
+        if "patient_name" not in meta:
+            m = re.search(r"(?:Patient\s+)?Name\s*:\s*(.+?)\s*\((\d+)Y/([MF])\)", line, re.IGNORECASE)
             if m:
                 meta["patient_name"] = m.group(1).strip().title()
                 meta["age"] = int(m.group(2))
-                meta["sex"] = "Male" if m.group(3) == "M" else "Female"
-        if "Sample Collected on (SCT):" in line and "sample_collected" not in meta:
+                meta["sex"] = "Male" if m.group(3).upper() == "M" else "Female"
+        if "sample_collected" not in meta and "Sample Collected on (SCT)" in line:
             m = re.search(
-                r"Sample Collected on \(SCT\):\s*(.+?)(?:\s+Sample Received|$)", line
+                r"Sample Collected on \(SCT\)\s*:\s*(.+?)(?:\s+Sample Received|$)", line
             )
             if m:
                 meta["sample_collected"] = m.group(1).strip()
